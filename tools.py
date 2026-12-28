@@ -1,0 +1,118 @@
+from datetime import datetime
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote
+from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+
+def get_curr_time() -> str:
+    return datetime.now().strftime("%H:%M")
+
+
+def get_time_in_timezone(timezone: str) -> str:
+    try:
+        tz = ZoneInfo(timezone)
+    except ZoneInfoNotFoundError:
+        return (
+            f"Error: unknown timezone '{timezone}'. "
+            "Use an IANA name like 'Asia/Kolkata' or 'America/New_York'."
+        )
+    return datetime.now(tz).strftime("%Y-%m-%d %H:%M %Z")
+
+
+def _fetch_wttr(path: str, timeout: int = 10) -> str:
+    url = f"https://wttr.in/{path}"
+    request = Request(url, headers={"User-Agent": "curl/8.0"})
+    with urlopen(request, timeout=timeout) as response:
+        return response.read().decode("utf-8").strip()
+
+
+def get_current_city() -> str:
+    try:
+        location = _fetch_wttr("?format=%l")
+    except (URLError, HTTPError, TimeoutError) as exc:
+        return f"Error: failed to get current city ({exc})."
+    return location or "Error: could not determine current city."
+
+
+def get_weather(city: str) -> str:
+    cleaned_city = city.strip()
+    if not cleaned_city:
+        return "Error: city name cannot be empty."
+    try:
+        encoded_city = quote(cleaned_city)
+        return _fetch_wttr(
+            f"{encoded_city}?format=%l:+%C,+%t+(feels+like+%f),+humidity+%h,+wind+%w"
+        )
+    except (URLError, HTTPError, TimeoutError) as exc:
+        return f"Error: failed to fetch weather for '{cleaned_city}' ({exc})."
+
+
+TOOL_FUNCTIONS = {
+    "get_curr_time": get_curr_time,
+    "get_time_in_timezone": get_time_in_timezone,
+    "get_current_city": get_current_city,
+    "get_weather": get_weather,
+}
+
+TOOLS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "get_curr_time",
+            "description": "Returns the current time as a formatted string (HH:MM).",
+            "parameters": {
+                "type": "object",
+                "properties": {},
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_time_in_timezone",
+            "description": "Returns the current date and time in the given IANA timezone.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "timezone": {
+                        "type": "string",
+                        "description": "IANA timezone name, e.g. 'Asia/Kolkata', 'America/New_York', 'Europe/London', or 'UTC'.",
+                    },
+                },
+                "required": ["timezone"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_current_city",
+            "description": "Returns the user's current city/location based on their IP via wttr.in.",
+            "parameters": {
+                "type": "object",
+                "properties": {},
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_weather",
+            "description": (
+                "Returns the current weather summary for a given city using wttr.in. "
+                "If the user does not specify a city, call get_current_city first."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "city": {
+                        "type": "string",
+                        "description": "City name, e.g. 'Kolkata', 'Tokyo', 'London', or 'New York'.",
+                    },
+                },
+                "required": ["city"],
+            },
+        },
+    },
+]
