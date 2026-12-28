@@ -19,7 +19,13 @@ Create a `.env` file (excluded from git via `.gitignore`):
 OLLAMA_BASE_URL=http://127.0.0.1:11434/v1
 OLLAMA_API_KEY="no_key"
 OLLAMA_MODEL=qwen3:4b
+# Optional logging config
+LOG_LEVEL=INFO
+LOG_TO_CONSOLE=false
+LOG_FILE=logs/assistant.log
 ```
+
+Set `LOG_LEVEL=DEBUG` to record detailed request/response, tool argument, and HTTP debug logs (and `LOG_TO_CONSOLE=true` to mirror logs to stderr). Logs rotate automatically at 5 MB (3 backups).
 
 Then run:
 

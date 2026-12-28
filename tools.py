@@ -1,15 +1,20 @@
+import logging
 from datetime import datetime
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+logger = logging.getLogger("assistant.tools")
+
 
 def get_curr_time() -> str:
+    """Return the local current time as HH:MM."""
     return datetime.now().strftime("%H:%M")
 
 
 def get_time_in_timezone(timezone: str) -> str:
+    """Return the current date and time for an IANA timezone."""
     try:
         tz = ZoneInfo(timezone)
     except ZoneInfoNotFoundError:
@@ -21,21 +26,39 @@ def get_time_in_timezone(timezone: str) -> str:
 
 
 def _fetch_wttr(path: str, timeout: int = 10) -> str:
+    """Fetch text from wttr.in, raising detailed errors for HTTP failures."""
     url = f"https://wttr.in/{path}"
     request = Request(url, headers={"User-Agent": "curl/8.0"})
-    with urlopen(request, timeout=timeout) as response:
-        return response.read().decode("utf-8").strip()
+    logger.debug("HTTP GET %s (timeout=%ss)", url, timeout)
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            text = response.read().decode("utf-8").strip()
+            logger.debug(
+                "HTTP %s %s (%d chars)",
+                response.status,
+                url,
+                len(text),
+            )
+            return text
+    except HTTPError as exc:
+        raw_body = exc.read() if exc.fp else b""
+        body = raw_body.decode("utf-8", errors="replace").strip()[:200]
+        logger.debug("HTTP error body for %s: %r", url, body)
+        detail = f" | body={body}" if body else ""
+        raise RuntimeError(f"HTTP {exc.code} {exc.reason} for {url}{detail}") from exc
 
 
 def get_current_city() -> str:
+    """Return the user's current city/location via wttr.in."""
     try:
         location = _fetch_wttr("?format=%l")
-    except (URLError, HTTPError, TimeoutError) as exc:
+    except (RuntimeError, URLError, TimeoutError) as exc:
         return f"Error: failed to get current city ({exc})."
     return location or "Error: could not determine current city."
 
 
 def get_weather(city: str) -> str:
+    """Return a concise weather summary for the given city via wttr.in."""
     cleaned_city = city.strip()
     if not cleaned_city:
         return "Error: city name cannot be empty."
@@ -44,7 +67,7 @@ def get_weather(city: str) -> str:
         return _fetch_wttr(
             f"{encoded_city}?format=%l:+%C,+%t+(feels+like+%f),+humidity+%h,+wind+%w"
         )
-    except (URLError, HTTPError, TimeoutError) as exc:
+    except (RuntimeError, URLError, TimeoutError) as exc:
         return f"Error: failed to fetch weather for '{cleaned_city}' ({exc})."
 
 
@@ -71,13 +94,18 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "get_time_in_timezone",
-            "description": "Returns the current date and time in the given IANA timezone.",
+            "description": (
+                "Returns the current date and time in the given IANA timezone."
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "timezone": {
                         "type": "string",
-                        "description": "IANA timezone name, e.g. 'Asia/Kolkata', 'America/New_York', 'Europe/London', or 'UTC'.",
+                        "description": (
+                            "IANA timezone name, e.g. 'Asia/Kolkata', "
+                            "'America/New_York', 'Europe/London', or 'UTC'."
+                        ),
                     },
                 },
                 "required": ["timezone"],
@@ -88,7 +116,10 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "get_current_city",
-            "description": "Returns the user's current city/location based on their IP via wttr.in.",
+            "description": (
+                "Returns the user's current city/location based on their IP "
+                "via wttr.in."
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {},
@@ -108,7 +139,10 @@ TOOLS = [
                 "properties": {
                     "city": {
                         "type": "string",
-                        "description": "City name, e.g. 'Kolkata', 'Tokyo', 'London', or 'New York'.",
+                        "description": (
+                            "City name, e.g. 'Kolkata', 'Tokyo', 'London', "
+                            "or 'New York'."
+                        ),
                     },
                 },
                 "required": ["city"],
