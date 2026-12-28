@@ -74,20 +74,41 @@ def format_assistant_tool_calls(message: Any) -> dict[str, Any]:
 
 
 def execute_tool_call(tool_call: Any) -> dict[str, str]:
-    """Run a single requested tool, log its duration, and return its tool message."""
+    """Run a single requested tool safely, log its outcome, and return its tool message."""
     func_name = tool_call.function.name
     tool_fn = TOOL_FUNCTIONS.get(func_name)
     start = time.perf_counter()
+    args: dict[str, Any] = {}
+    status = "ok"
 
-    if tool_fn is None:
-        args: dict[str, Any] = {}
-        result: Any = f"Error: unknown tool '{func_name}'"
-    else:
-        args = json.loads(tool_call.function.arguments or "{}")
-        result = tool_fn(**args)
+    try:
+        if tool_fn is None:
+            raise LookupError(f"unknown tool '{func_name}'.")
+
+        raw_args = tool_call.function.arguments or "{}"
+        parsed_args = json.loads(raw_args)
+        if not isinstance(parsed_args, dict):
+            raise TypeError(
+                f"Expected JSON object arguments, got {type(parsed_args).__name__}."
+            )
+        args = parsed_args
+        result: Any = tool_fn(**args)
+        if isinstance(result, str) and result.startswith("Error:"):
+            status = "error"
+    except json.JSONDecodeError as exc:
+        status = "error"
+        result = f"Tool error ({func_name}): invalid JSON arguments ({exc.msg})."
+    except TypeError as exc:
+        status = "error"
+        result = f"Tool error ({func_name}): invalid arguments ({exc})."
+    except Exception as exc:
+        status = "error"
+        result = f"Tool error ({func_name}): {exc}"
 
     elapsed = time.perf_counter() - start
-    print(f"[Tool] {func_name}({args}) {elapsed:.4f}s")
+    print(f"[Tool | {status}] {func_name}({args}) {elapsed:.4f}s")
+    if status == "error":
+        print(f"  -> {result}")
 
     return {
         "role": "tool",
@@ -108,7 +129,7 @@ def run_turn(client: OpenAI, model: str, messages: list[dict[str, Any]]) -> None
             model=model,
             messages=messages,
             tools=TOOLS,
-            reasoning_effort="none",
+            # reasoning_effort="none",
         )
         llm_elapsed = time.perf_counter() - llm_start
         log_llm_call(call_num, response, llm_elapsed)
