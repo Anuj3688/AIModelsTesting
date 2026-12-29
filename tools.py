@@ -1,5 +1,8 @@
+import json
 import logging
+import time
 from datetime import datetime
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -77,6 +80,71 @@ TOOL_FUNCTIONS = {
     "get_current_city": get_current_city,
     "get_weather": get_weather,
 }
+
+
+def execute_tool_call(
+    tool_call: Any,
+    log: logging.Logger | None = None,
+) -> dict[str, str]:
+    """Run one requested tool safely, log outcome, and return its tool message."""
+    active_logger = log or logger
+    func_name = tool_call.function.name
+    tool_fn = TOOL_FUNCTIONS.get(func_name)
+    start = time.perf_counter()
+    args: dict[str, Any] = {}
+    raw_args = tool_call.function.arguments or "{}"
+    status = "ok"
+
+    active_logger.debug("Tool request | %s | raw_args=%r", func_name, raw_args)
+
+    try:
+        if tool_fn is None:
+            raise LookupError(f"unknown tool '{func_name}'.")
+
+        parsed_args = json.loads(raw_args)
+        if not isinstance(parsed_args, dict):
+            raise TypeError(
+                f"Expected JSON object arguments, got {type(parsed_args).__name__}."
+            )
+        args = parsed_args
+        result: Any = tool_fn(**args)
+        if isinstance(result, str) and result.startswith("Error:"):
+            status = "error"
+    except json.JSONDecodeError as exc:
+        status = "error"
+        result = f"Tool error ({func_name}): invalid JSON arguments ({exc.msg})."
+    except TypeError as exc:
+        status = "error"
+        result = f"Tool error ({func_name}): invalid arguments ({exc})."
+    except Exception as exc:
+        status = "error"
+        result = f"Tool error ({func_name}): {exc}"
+
+    elapsed = time.perf_counter() - start
+    if status == "error":
+        active_logger.error(
+            "Tool | %s | %s(%s) | %.4fs | %s",
+            status,
+            func_name,
+            args,
+            elapsed,
+            result,
+        )
+    else:
+        active_logger.info(
+            "Tool | %s | %s(%s) | %.4fs",
+            status,
+            func_name,
+            args,
+            elapsed,
+        )
+        active_logger.debug("Tool result | %s | %r", func_name, result)
+
+    return {
+        "role": "tool",
+        "tool_call_id": tool_call.id,
+        "content": str(result),
+    }
 
 TOOLS = [
     {

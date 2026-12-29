@@ -23,9 +23,15 @@ OLLAMA_MODEL=qwen3:4b
 LOG_LEVEL=INFO
 LOG_TO_CONSOLE=false
 LOG_FILE=logs/assistant.log
+REASONING_LOG_FILE=logs/reasoning.log
+METRICS_CSV_FILE=logs/metrics.csv
 ```
 
 Set `LOG_LEVEL=DEBUG` to record detailed request/response, tool argument, and HTTP debug logs (and `LOG_TO_CONSOLE=true` to mirror logs to stderr). Logs rotate automatically at 5 MB (3 backups).
+
+`stream_ai_assitant.py` also writes:
+- `logs/reasoning.log` — timestamped reasoning blocks only.
+- `logs/metrics.csv` — per-call `session_id`, TTFT, elapsed time, token counts, `tokens_per_s`, `avg_ms_per_token`, tool calls/duration, and `turn_total_s`.
 
 Then run:
 
