@@ -122,43 +122,47 @@ def stream_llm_call(
     ttft: float | None = None
     printed_header = False
 
-    for chunk in stream:
-        if chunk.usage is not None:
-            usage = chunk.usage
-        if not chunk.choices:
-            continue
+    try:
+        for chunk in stream:
+            if chunk.usage is not None:
+                usage = chunk.usage
+            if not chunk.choices:
+                continue
 
-        delta = chunk.choices[0].delta
+            delta = chunk.choices[0].delta
 
-        reasoning_chunk = _extract_reasoning(delta)
-        if reasoning_chunk:
-            reasoning_parts.append(reasoning_chunk)
+            reasoning_chunk = _extract_reasoning(delta)
+            if reasoning_chunk:
+                reasoning_parts.append(reasoning_chunk)
 
-        if delta.content:
-            if not printed_header:
-                ttft = time.perf_counter() - llm_start
-                print("Response from ollama:")
-                printed_header = True
-            print(delta.content, end="", flush=True)
-            content_parts.append(delta.content)
+            if delta.content:
+                if not printed_header:
+                    ttft = time.perf_counter() - llm_start
+                    print("Response from ollama:")
+                    printed_header = True
+                print(delta.content, end="", flush=True)
+                content_parts.append(delta.content)
 
-        if delta.tool_calls:
-            for tc_delta in delta.tool_calls:
-                idx = tc_delta.index if tc_delta.index is not None else 0
-                entry = tool_calls_by_index.setdefault(
-                    idx,
-                    {"id": "", "name": "", "arguments": ""},
-                )
-                if tc_delta.id:
-                    entry["id"] = tc_delta.id
-                if tc_delta.function:
-                    if tc_delta.function.name:
-                        entry["name"] += tc_delta.function.name
-                    if tc_delta.function.arguments:
-                        entry["arguments"] += tc_delta.function.arguments
-
-    if printed_header:
-        print()
+            if delta.tool_calls:
+                for tc_delta in delta.tool_calls:
+                    idx = tc_delta.index if tc_delta.index is not None else 0
+                    entry = tool_calls_by_index.setdefault(
+                        idx,
+                        {"id": "", "name": "", "arguments": ""},
+                    )
+                    if tc_delta.id:
+                        entry["id"] = tc_delta.id
+                    if tc_delta.function:
+                        if tc_delta.function.name:
+                            entry["name"] += tc_delta.function.name
+                        if tc_delta.function.arguments:
+                            entry["arguments"] += tc_delta.function.arguments
+    finally:
+        if printed_header:
+            print()
+        close_stream = getattr(stream, "close", None)
+        if callable(close_stream):
+            close_stream()
 
     elapsed = time.perf_counter() - llm_start
     return SimpleNamespace(
@@ -260,16 +264,27 @@ def main() -> None:
     )
 
     turn_id = 0
-    while True:
-        user_input = input("\nYou: ")
-        if user_input.strip().lower() in EXIT_COMMANDS:
-            logger.info("Session ended by user | session_id=%s", session_id)
-            break
+    try:
+        while True:
+            user_input = input("\nYou: ")
+            if user_input.strip().lower() in EXIT_COMMANDS:
+                logger.info("Session ended by user | session_id=%s", session_id)
+                break
 
-        turn_id += 1
-        logger.info("session=%s | User (turn %d) | %s", session_id, turn_id, user_input)
-        messages.append({"role": "user", "content": user_input})
-        run_turn(logger, session_id, client, model, messages, turn_id)
+            turn_id += 1
+            logger.info(
+                "session=%s | User (turn %d) | %s",
+                session_id,
+                turn_id,
+                user_input,
+            )
+            messages.append({"role": "user", "content": user_input})
+            run_turn(logger, session_id, client, model, messages, turn_id)
+    except (KeyboardInterrupt, EOFError):
+        logger.info("Session interrupted | session_id=%s", session_id)
+        print("\nExiting gracefully. Bye!\n\nOperation Interrupted by User")
+    finally:
+        logging.shutdown()
 
 
 if __name__ == "__main__":

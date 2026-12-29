@@ -74,15 +74,21 @@ def main() -> None:
         os.getenv("LOG_FILE", DEFAULT_LOG_FILE),
     )
 
-    while True:
-        user_input = input("\nYou: ")
-        if user_input.strip().lower() in EXIT_COMMANDS:
-            logger.info("Session ended by user.")
-            break
+    try:
+        while True:
+            user_input = input("\nYou: ")
+            if user_input.strip().lower() in EXIT_COMMANDS:
+                logger.info("Session ended by user.")
+                break
 
-        logger.info("User | %s", user_input)
-        messages.append({"role": "user", "content": user_input})
-        run_turn(logger, client, model, messages)
+            logger.info("User | %s", user_input)
+            messages.append({"role": "user", "content": user_input})
+            run_turn(logger, client, model, messages)
+    except (KeyboardInterrupt, EOFError):
+        logger.info("Session interrupted by user.")
+        print("\nExiting gracefully. Bye!\n\nOperation Interrupted by User")
+    finally:
+        logging.shutdown()
 
 
 if __name__ == "__main__":
