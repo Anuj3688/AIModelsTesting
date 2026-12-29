@@ -19,6 +19,7 @@ Create a `.env` file (excluded from git via `.gitignore`):
 OLLAMA_BASE_URL=http://127.0.0.1:11434/v1
 OLLAMA_API_KEY="no_key"
 OLLAMA_MODEL=qwen3:4b
+OLLAMA_EMBEDDING_MODEL=nomic-embed-text:latest
 # Optional logging config
 LOG_LEVEL=INFO
 LOG_TO_CONSOLE=false
