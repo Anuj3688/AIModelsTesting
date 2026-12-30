@@ -1,0 +1,23 @@
+Northstar Labs — Remote and Hybrid Work Policy
+Policy ID: HR-101
+Effective Date: January 1, 2026
+Owner: People Operations (people@northstarlabs.example)
+
+1. Work Model Overview
+Northstar Labs operates a hybrid-first model for all full-time employees living within 50 km of an office (Bengaluru, London, or Austin). Hybrid employees are expected to work from their assigned office at least two days per week, typically Tuesdays and Thursdays. Employees living beyond 50 km may be classified as fully remote with VP approval.
+
+2. Core Collaboration Hours
+All employees must be available for live collaboration during their home region's core hours:
+- Bengaluru (IST): 11:00 to 16:00
+- London (GMT/BST): 10:00 to 15:00
+- Austin (CST/CDT): 10:00 to 15:00
+Outside core hours, employees have flexible scheduling autonomy as long as team deliverables and on-call obligations are met.
+
+3. Home Office Setup Stipend
+New full-time employees receive a one-time home office stipend of $1,000 USD (or local currency equivalent) to purchase an ergonomic chair, desk, monitor, or lighting. The stipend must be claimed within 90 days of the start date and follows the Expense Reimbursement Policy (FIN-201).
+
+4. Monthly Connectivity Allowance
+Eligible remote and hybrid employees receive $60 USD per month toward high-speed internet and mobile data. Reimbursements are paid automatically through payroll and do not require monthly receipt uploads after initial enrollment.
+
+5. Working From Another Country
+Employees may work temporarily from an approved country for up to 20 business days per calendar year. Requests must be submitted in the HR portal at least 15 business days before departure and approved by both the direct manager and Legal (legal@northstarlabs.example) to avoid tax and data residency risks.

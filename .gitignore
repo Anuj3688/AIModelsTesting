@@ -13,5 +13,8 @@ __pycache__/
 logs/
 *.log
 
+# Generated RAG data
+data/
+
 # macOS metadata
 .DS_Store

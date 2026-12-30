@@ -8,7 +8,22 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from openai import OpenAI
+from openai.types.chat import (
+    ChatCompletionToolMessageParam,
+    ChatCompletionToolUnionParam,
+)
+
+from commons.client import create_client
+from commons.embeddings import EmbeddedDocument
+from commons.metrics import record_tool_metrics
+from commons.search import search_documents
+from commons.vector_store import load_embeddings
+
 logger = logging.getLogger("assistant.tools")
+
+_CACHED_CLIENT: OpenAI | None = None
+_CACHED_EMBEDDINGS: list[EmbeddedDocument] | None = None
 
 
 def get_curr_time() -> str:
@@ -74,18 +89,65 @@ def get_weather(city: str) -> str:
         return f"Error: failed to fetch weather for '{cleaned_city}' ({exc})."
 
 
+def _get_search_resources() -> tuple[OpenAI, list[EmbeddedDocument]]:
+    """Load the Ollama client and saved embeddings once on first search."""
+    global _CACHED_CLIENT, _CACHED_EMBEDDINGS
+
+    if _CACHED_CLIENT is None:
+        client, _ = create_client()
+        _CACHED_CLIENT = client
+
+    if _CACHED_EMBEDDINGS is None:
+        _CACHED_EMBEDDINGS = load_embeddings()
+
+    return _CACHED_CLIENT, _CACHED_EMBEDDINGS
+
+
+def search_knowledge_base(query: str) -> str:
+    """Search company policy documents and return the top matching passages."""
+    cleaned_query = query.strip()
+    if cleaned_query == "":
+        return "Error: search query cannot be empty."
+
+    try:
+        client, embedded_docs = _get_search_resources()
+        results = search_documents(
+            client=client,
+            embedded_docs=embedded_docs,
+            query=cleaned_query,
+        )
+    except Exception as exc:
+        return f"Error: failed to search knowledge base ({exc})."
+
+    if len(results) == 0:
+        return "No matching company policy documents were found."
+
+    sections: list[str] = []
+    for result in results:
+        source = result["metadata"]["source"]
+        score = result["score"]
+        block = (
+            f"[{result['rank']}] Source: {source} (score={score:.4f})\n"
+            f"{result['text']}"
+        )
+        sections.append(block)
+
+    return "\n\n---\n\n".join(sections)
+
+
 TOOL_FUNCTIONS = {
     "get_curr_time": get_curr_time,
     "get_time_in_timezone": get_time_in_timezone,
     "get_current_city": get_current_city,
     "get_weather": get_weather,
+    "search_knowledge_base": search_knowledge_base,
 }
 
 
 def execute_tool_call(
     tool_call: Any,
     log: logging.Logger | None = None,
-) -> dict[str, str]:
+) -> ChatCompletionToolMessageParam:
     """Run one requested tool safely, log outcome, and return its tool message."""
     active_logger = log or logger
     func_name = tool_call.function.name
@@ -121,6 +183,7 @@ def execute_tool_call(
         result = f"Tool error ({func_name}): {exc}"
 
     elapsed = time.perf_counter() - start
+    record_tool_metrics(tool_name=func_name, status=status, elapsed_s=elapsed)
     if status == "error":
         active_logger.error(
             "Tool | %s | %s(%s) | %.4fs | %s",
@@ -146,7 +209,7 @@ def execute_tool_call(
         "content": str(result),
     }
 
-TOOLS = [
+TOOLS: list[ChatCompletionToolUnionParam] = [
     {
         "type": "function",
         "function": {
@@ -214,6 +277,31 @@ TOOLS = [
                     },
                 },
                 "required": ["city"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_knowledge_base",
+            "description": (
+                "Searches Northstar Labs company policy documents using semantic "
+                "similarity. Use this when the user asks about company policies "
+                "such as remote work, PTO/leave, expenses, security, code of "
+                "conduct, equipment/IT support, learning & development, "
+                "performance reviews, data privacy, or onboarding/offboarding."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": (
+                            "The question or topic to search for in company policies."
+                        ),
+                    },
+                },
+                "required": ["query"],
             },
         },
     },

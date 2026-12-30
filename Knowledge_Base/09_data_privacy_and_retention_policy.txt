@@ -1,0 +1,23 @@
+Northstar Labs — Data Privacy and Retention Policy
+Policy ID: LEG-402
+Effective Date: April 1, 2026
+Owner: Privacy Office (privacy@northstarlabs.example)
+
+1. Privacy Principles
+Northstar Labs processes personal data in accordance with GDPR, CCPA, and applicable regional privacy laws. Teams must collect only the minimum personal data strictly required for a documented business purpose and never retain sensitive customer records on local developer laptops.
+
+2. Data Retention Schedule
+- Customer account data: Retained while account is active, plus 90 days after closure.
+- Financial and billing records: Retained for 7 years to satisfy tax and audit obligations.
+- Application and security logs: Retained for 1 year in hot storage (90 days searchable).
+- Recruiting and interview notes: Retained for 18 months after application close unless longer consent is granted.
+- Inactive marketing leads: Purged after 24 months of zero engagement.
+
+3. Data Subject Requests (DSAR)
+Requests from individuals to access, export, correct, or delete their personal data must be forwarded immediately to privacy@northstarlabs.example. Legal and Engineering must fulfill verified deletion or export requests within 30 calendar days.
+
+4. Breach Notification Timeline
+Any confirmed or reasonably suspected personal data breach must be escalated to Security and Legal immediately. Where legally required (such as under GDPR), the Privacy Office notifies relevant supervisory authorities within 72 hours of becoming aware of the breach.
+
+5. Third-Party Vendors and Sub-Processors
+No team may share personal data with a new external vendor until Legal executes a Data Processing Agreement (DPA) and Security completes a vendor risk review.

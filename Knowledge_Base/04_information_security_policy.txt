@@ -1,0 +1,23 @@
+Northstar Labs — Information Security Policy
+Policy ID: SEC-301
+Effective Date: March 1, 2026
+Owner: Security Engineering (security@northstarlabs.example)
+
+1. Authentication and Passwords
+Multi-factor authentication (MFA) using hardware security keys or authenticator apps is mandatory on all company accounts, including email, Git repositories, cloud consoles, and HR systems. SMS-based MFA is prohibited for privileged production access. All passwords must be unique, at least 16 characters long, and stored exclusively in the company-provided password manager (1Password).
+
+2. Endpoint Security
+All company laptops must run full-disk encryption (FileVault on macOS, BitLocker on Windows), automatic screen lock after 5 minutes of inactivity, and managed endpoint detection software. Personal USB flash drives may not be connected to company-owned devices.
+
+3. Data Classification Levels
+- Public: Marketing content, published documentation, and open-source code.
+- Internal: Roadmaps, meeting notes, and internal policies.
+- Confidential: Customer lists, contracts, pricing models, and payroll records.
+- Restricted: Production credentials, encryption keys, raw PII, and security audit reports.
+Restricted data must never be pasted into unapproved third-party AI tools or public chat channels.
+
+4. Phishing and Incident Reporting
+Suspected phishing emails, credential exposure, or anomalous system behavior must be reported within 1 hour to security@northstarlabs.example or via the #sec-incident Slack channel. Employees are never penalized for reporting suspected mistakes promptly.
+
+5. Access Reviews
+Managers must review and recertify team access to Confidential and Restricted systems every quarter. Unused production permissions are automatically revoked after 45 days of inactivity.

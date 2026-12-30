@@ -1,0 +1,21 @@
+Northstar Labs — Equipment and IT Support Policy
+Policy ID: IT-501
+Effective Date: February 10, 2026
+Owner: IT Operations (it-support@northstarlabs.example)
+
+1. Standard Hardware Provisioning
+Every full-time employee receives a company-managed laptop (MacBook Pro or equivalent Linux/Windows workstation), charger, and hardware security key. Engineering roles receive 32 GB RAM as standard; other roles receive 16 GB RAM.
+
+2. Hardware Refresh Cycle
+Company laptops are eligible for replacement every 36 months (3 years) from the original issue date. Early replacement is approved only in cases of documented hardware failure or major performance degradation verified by IT Operations.
+
+3. Lost, Stolen, or Damaged Devices
+If a company device is lost or stolen, employees must notify IT Operations and Security immediately—and no later than 2 hours after discovery—so remote lock and wipe can be triggered. For theft, a police report number is required for insurance processing. Accidental damage is covered by IT once per 24-month period.
+
+4. Approved Software and Browser Extensions
+Employees may only install software listed in the Self-Service Company Catalog. Any third-party application, SaaS trial, or browser extension requesting access to company email, code repositories, or clipboard history requires an IT Security ticket prior to installation.
+
+5. IT Support SLAs
+- P1 (Device unusable / account locked out): 1 business hour response
+- P2 (Degraded productivity / VPN or software issue): 4 business hours response
+- P3 (New accessory request / general question): 2 business days response

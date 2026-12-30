@@ -1,0 +1,25 @@
+Northstar Labs — Expense Reimbursement Policy
+Policy ID: FIN-201
+Effective Date: February 1, 2026
+Owner: Finance Department (finance@northstarlabs.example)
+
+1. Submission Deadlines and Payouts
+All business expenses must be submitted in the Expensify portal within 30 calendar days of the purchase date. Expenses submitted after 60 days will not be reimbursed unless approved in writing by the CFO. Approved claims are reimbursed via payroll within 14 business days.
+
+2. Receipt Requirements
+Itemized receipts are mandatory for any single expense of $25 USD or more. Credit card statements alone are not accepted as proof of purchase. Missing-receipt affidavits may only be used twice per calendar year for items under $75 USD.
+
+3. Travel Approval Thresholds
+- Domestic flights and hotel bookings up to $1,500 USD total trip cost require direct manager approval.
+- International travel or any trip exceeding $1,500 USD requires VP-level approval at least 14 days prior to booking.
+- Economy class is required for flights under 6 hours; premium economy is permitted for flights of 6 hours or more.
+
+4. Daily Meal Per Diem
+When traveling on company business, employees may claim up to:
+- Breakfast: $20 USD
+- Lunch: $30 USD
+- Dinner: $50 USD
+Alcohol may only be expensed during approved client dinners and is capped at $25 USD per person.
+
+5. Non-Reimbursable Expenses
+Personal entertainment, traffic fines, parking tickets, upgraded seat fees on short flights, airline lounge memberships (unless traveling internationally more than 6 times per year), and personal clothing are not reimbursable.

@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_METRICS_CSV_FILE = "logs/metrics.csv"
+DEFAULT_TOOL_METRICS_CSV_FILE = "logs/tool_metrics.csv"
+DEFAULT_EMBEDDING_METRICS_CSV_FILE = "logs/embedding_metrics.csv"
 METRICS_FIELDS = [
     "timestamp",
     "session_id",
@@ -26,6 +28,37 @@ METRICS_FIELDS = [
     "tool_time_s",
     "turn_total_s",
 ]
+TOOL_METRICS_FIELDS = [
+    "timestamp",
+    "tool_name",
+    "status",
+    "elapsed_s",
+]
+EMBEDDING_METRICS_FIELDS = [
+    "timestamp",
+    "action",
+    "model",
+    "count",
+    "dims",
+    "elapsed_s",
+    "top_score",
+]
+
+
+def _append_csv_row(
+    csv_path: Path,
+    fieldnames: list[str],
+    row: dict[str, Any],
+) -> None:
+    """Create parent dirs/header if needed and append one row to a CSV file."""
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    write_header = not csv_path.exists() or csv_path.stat().st_size == 0
+
+    with open(csv_path, mode="a", encoding="utf-8", newline="") as file_handle:
+        writer = csv.DictWriter(file_handle, fieldnames=fieldnames)
+        if write_header:
+            writer.writeheader()
+        writer.writerow(row)
 
 
 def _fmt_float(value: float | None, decimals: int = 4) -> str:
@@ -83,8 +116,48 @@ def record_llm_metrics(
         "turn_total_s": _fmt_float(turn_total_s),
     }
 
-    with csv_path.open("a", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=METRICS_FIELDS)
-        if write_header:
-            writer.writeheader()
-        writer.writerow(row)
+    _append_csv_row(csv_path, METRICS_FIELDS, row)
+
+
+def record_tool_metrics(
+    *,
+    tool_name: str,
+    status: str,
+    elapsed_s: float,
+) -> None:
+    """Append one tool execution timing row to logs/tool_metrics.csv."""
+    csv_path = Path(
+        os.getenv("TOOL_METRICS_CSV_FILE", DEFAULT_TOOL_METRICS_CSV_FILE)
+    )
+    row = {
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "tool_name": tool_name,
+        "status": status,
+        "elapsed_s": _fmt_float(elapsed_s),
+    }
+    _append_csv_row(csv_path, TOOL_METRICS_FIELDS, row)
+
+
+def record_embedding_metrics(
+    *,
+    action: str,
+    model: str,
+    count: int,
+    dims: int,
+    elapsed_s: float,
+    top_score: float | None = None,
+) -> None:
+    """Append one embedding or search timing row to logs/embedding_metrics.csv."""
+    csv_path = Path(
+        os.getenv("EMBEDDING_METRICS_CSV_FILE", DEFAULT_EMBEDDING_METRICS_CSV_FILE)
+    )
+    row = {
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "action": action,
+        "model": model,
+        "count": count,
+        "dims": dims,
+        "elapsed_s": _fmt_float(elapsed_s),
+        "top_score": _fmt_float(top_score),
+    }
+    _append_csv_row(csv_path, EMBEDDING_METRICS_FIELDS, row)

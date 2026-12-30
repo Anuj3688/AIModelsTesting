@@ -1,0 +1,19 @@
+Northstar Labs — Onboarding and Offboarding Policy
+Policy ID: HR-109
+Effective Date: January 1, 2026
+Owner: People Operations (people@northstarlabs.example)
+
+1. Pre-Boarding and Day One
+IT Operations ships hardware at least 5 business days prior to a new hire's start date. On Day One, new hires complete identity verification, accept the Information Security Policy (SEC-301) and Code of Conduct (LEG-401), enroll in MFA, and meet their assigned onboarding buddy.
+
+2. Probation Period
+All full-time new hires serve a 90-day probation period. During probation, managers conduct check-ins at Day 30, Day 60, and Day 90. Notice period during probation is 2 weeks for either party (unless local labor law specifies otherwise).
+
+3. Voluntary Resignation and Notice Period
+After passing probation, full-time employees must provide at least 30 calendar days' written notice to their direct manager and HR. Director-level and above roles require 60 calendar days' notice.
+
+4. Access Revocation and Knowledge Transfer
+For voluntary departures, departing employees document active projects, hand over repository ownership, and transfer operational runbooks during the final two weeks. IT revokes all SSO, email, Slack, VPN, and repository access by 18:00 local time on the final working day. For involuntary terminations, access is revoked immediately prior to the separation meeting.
+
+5. Device Return and Final Paycheck
+Company laptops, security keys, and office badges must be returned using the prepaid shipping label within 7 business days of the last working day. Final paychecks (including eligible unused PTO payout under HR-102) are issued according to local statutory deadlines, and no later than 15 business days after separation where permitted.

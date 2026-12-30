@@ -1,0 +1,19 @@
+Northstar Labs — Code of Conduct and Ethics Policy
+Policy ID: LEG-401
+Effective Date: January 15, 2026
+Owner: Legal and Compliance (compliance@northstarlabs.example)
+
+1. Respectful Workplace and Zero Tolerance
+Northstar Labs is committed to a safe, inclusive, and harassment-free workplace. Discrimination, bullying, retaliation, or harassment based on race, gender, religion, age, nationality, disability, or sexual orientation is strictly prohibited and may result in immediate termination.
+
+2. Conflicts of Interest
+Employees must disclose any outside employment, board memberships, advisory roles, or financial interests in competitors, vendors, or customers to compliance@northstarlabs.example within 10 business days of becoming aware of the potential conflict. Side projects are allowed as long as they do not use company time, equipment, or proprietary intellectual property.
+
+3. Gifts and Hospitality
+Employees may not accept gifts, vouchers, or hospitality from vendors or prospective partners valued at more than $100 USD per calendar year from a single source. Cash or cash-equivalent gifts (such as gift cards) of any value are strictly prohibited.
+
+4. Bribery and Fair Competition
+Offering, soliciting, or accepting bribes, kickbacks, or improper payments to government officials or private parties is illegal and strictly forbidden worldwide.
+
+5. Whistleblower Protection
+Concerns regarding policy violations, fraud, or unethical conduct may be reported confidentially or anonymously through the Ethics Hotline (ethics@northstarlabs.example). Northstar Labs guarantees strict non-retaliation for good-faith reports.

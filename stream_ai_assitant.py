@@ -7,14 +7,53 @@ from typing import Any
 
 from dotenv import load_dotenv
 from openai import OpenAI
+from openai.types.chat import ChatCompletionMessageParam
 
 from commons.client import create_client
 from commons.config import EXIT_COMMANDS, MAX_LLM_CALLS, SYSTEM_PROMPT
+from commons.embeddings import EmbeddedDocument
 from commons.logging_utils import DEFAULT_LOG_FILE, configure_logging
 from commons.messages import format_assistant_tool_calls
 from commons.metrics import record_llm_metrics
 from commons.reasoning_logger import log_reasoning
+from commons.search import SearchResult, search_documents
+from commons.vector_store import load_embeddings
 from tools import TOOLS, execute_tool_call
+
+
+def _get_non_rag_tools() -> list[Any]:
+    """Exclude search_knowledge_base since classic RAG searches every turn."""
+    filtered_tools: list[Any] = []
+    for tool in TOOLS:
+        if tool["type"] == "function":
+            if tool["function"]["name"] == "search_knowledge_base":
+                continue
+        filtered_tools.append(tool)
+    return filtered_tools
+
+
+def build_rag_prompt(user_question: str, results: list[SearchResult]) -> str:
+    """Combine retrieved policy passages and the user question into one prompt."""
+    if len(results) == 0:
+        return user_question
+
+    context_blocks: list[str] = []
+    for result in results:
+        source = result["metadata"]["source"]
+        score = result["score"]
+        block = (
+            f"[{result['rank']}] Source: {source} (score={score:.4f})\n"
+            f"{result['text']}"
+        )
+        context_blocks.append(block)
+
+    context_text = "\n\n---\n\n".join(context_blocks)
+    return (
+        "Use the company policy context below when it is relevant to answer "
+        "the question. Cite the policy source filename when using it.\n\n"
+        f"Context:\n{context_text}\n\n"
+        f"Question:\n{user_question}"
+    )
 
 
 def _extract_reasoning(delta: Any) -> str:
@@ -101,7 +140,7 @@ def stream_llm_call(
     logger: logging.Logger,
     client: OpenAI,
     model: str,
-    messages: list[dict[str, Any]],
+    messages: list[ChatCompletionMessageParam],
     call_num: int,
 ) -> SimpleNamespace:
     """Stream one LLM response, printing content live and assembling tool calls."""
@@ -109,7 +148,7 @@ def stream_llm_call(
     stream = client.chat.completions.create(
         model=model,
         messages=messages,
-        tools=TOOLS,
+        tools=_get_non_rag_tools(),
         stream=True,
         stream_options={"include_usage": True},
         # reasoning_effort="none",
@@ -180,22 +219,40 @@ def run_turn(
     session_id: str,
     client: OpenAI,
     model: str,
-    messages: list[dict[str, Any]],
+    messages: list[ChatCompletionMessageParam],
+    embedded_docs: list[EmbeddedDocument],
+    user_input: str,
     turn_id: int,
 ) -> None:
-    """Process one user turn with streaming replies and chained tool calls."""
+    """Process one user turn using classic RAG (search first) and streaming."""
     turn_start = time.perf_counter()
+
+    # Step 1: Always search the knowledge base before calling the LLM.
+    results = search_documents(
+        client=client,
+        embedded_docs=embedded_docs,
+        query=user_input,
+    )
+    rag_prompt = build_rag_prompt(user_input, results)
+
+    # Save only the clean user question in long-term history so old context
+    # does not pile up on future turns.
+    messages.append({"role": "user", "content": user_input})
+
+    # Build a temporary list for this turn that includes the retrieved context.
+    request_messages: list[ChatCompletionMessageParam] = list(messages[:-1])
+    request_messages.append({"role": "user", "content": rag_prompt})
 
     for call_num in range(1, MAX_LLM_CALLS + 1):
         logger.debug(
-            "session=%s | LLM #%d request | model=%s | messages=%d | tools=%d",
+            "session=%s | LLM #%d request | model=%s | messages=%d | rag_docs=%d",
             session_id,
             call_num,
             model,
-            len(messages),
-            len(TOOLS),
+            len(request_messages),
+            len(results),
         )
-        result = stream_llm_call(logger, client, model, messages, call_num)
+        result = stream_llm_call(logger, client, model, request_messages, call_num)
         tool_names = [tc.function.name for tc in result.tool_calls]
 
         if not result.tool_calls:
@@ -218,10 +275,15 @@ def run_turn(
             logger.info("session=%s | Total turn | %.2fs", session_id, turn_total)
             return
 
-        messages.append(format_assistant_tool_calls(result))
+        assistant_tool_msg = format_assistant_tool_calls(result)
+        messages.append(assistant_tool_msg)
+        request_messages.append(assistant_tool_msg)
+
         tool_start = time.perf_counter()
         for tool_call in result.tool_calls:
-            messages.append(execute_tool_call(tool_call))
+            tool_msg = execute_tool_call(tool_call)
+            messages.append(tool_msg)
+            request_messages.append(tool_msg)
         tool_time_s = time.perf_counter() - tool_start
 
         _log_stream_summary(
@@ -249,16 +311,21 @@ def run_turn(
 
 
 def main() -> None:
-    """Run the interactive streaming CLI chat loop."""
+    """Run the interactive streaming CLI chat loop with classic RAG."""
     load_dotenv()
     logger = configure_logging()
     client, model = create_client()
+    embedded_docs = load_embeddings()
     session_id = uuid.uuid4().hex[:12]
-    messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages: list[ChatCompletionMessageParam] = [
+        {"role": "system", "content": SYSTEM_PROMPT}
+    ]
     logger.info(
-        "Session started | session_id=%s | model=%s | log_level=%s | log_file=%s",
+        "Session started | session_id=%s | model=%s | rag_docs=%d | "
+        "log_level=%s | log_file=%s",
         session_id,
         model,
+        len(embedded_docs),
         logging.getLevelName(logger.level),
         os.getenv("LOG_FILE", DEFAULT_LOG_FILE),
     )
@@ -270,6 +337,8 @@ def main() -> None:
             if user_input.strip().lower() in EXIT_COMMANDS:
                 logger.info("Session ended by user | session_id=%s", session_id)
                 break
+            if user_input.strip() == "":
+                continue
 
             turn_id += 1
             logger.info(
@@ -278,8 +347,16 @@ def main() -> None:
                 turn_id,
                 user_input,
             )
-            messages.append({"role": "user", "content": user_input})
-            run_turn(logger, session_id, client, model, messages, turn_id)
+            run_turn(
+                logger,
+                session_id,
+                client,
+                model,
+                messages,
+                embedded_docs,
+                user_input,
+                turn_id,
+            )
     except (KeyboardInterrupt, EOFError):
         logger.info("Session interrupted | session_id=%s", session_id)
         print("\nExiting gracefully. Bye!\n\nOperation Interrupted by User")

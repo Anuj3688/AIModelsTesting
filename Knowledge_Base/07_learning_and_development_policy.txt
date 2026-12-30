@@ -1,0 +1,23 @@
+Northstar Labs — Learning and Development Policy
+Policy ID: HR-105
+Effective Date: January 1, 2026
+Owner: People Operations (ld@northstarlabs.example)
+
+1. Annual Learning Stipend
+Full-time employees receive an annual Learning and Development (L&D) budget of $1,500 USD per calendar year after completing 30 days of employment. Unused L&D funds do not roll over to the next calendar year.
+
+2. Eligible Expenses
+The stipend may be used for:
+- Technical books, ebooks, and audiobooks related to the employee's role
+- Online courses and learning platforms (e.g., Coursera, Udemy, O'Reilly)
+- Professional certifications and exam fees (reimbursed upon passing or with manager pre-approval)
+- Industry conferences, workshops, and seminars
+
+3. Conference Travel and Time Off
+Attendance at approved conferences does not count against PTO. Up to 3 paid conference days per year are allowed per employee. Flights and hotel costs for conferences above the $1,500 stipend require separate department budget approval under the Expense Reimbursement Policy (FIN-201).
+
+4. Tuition Reimbursement for Degree Programs
+Employees with at least 12 months of tenure may apply for up to $5,000 USD per year toward accredited degree programs relevant to their career track. Employees must maintain a grade of B or higher (or equivalent pass).
+
+5. Repayment (Clawback) Condition
+If an employee voluntarily leaves Northstar Labs within 12 months of receiving tuition reimbursement, they must repay 100% of the tuition amount disbursed within those 12 months (prorated monthly after month 6). Standard L&D stipends under $1,500 are not subject to clawback.

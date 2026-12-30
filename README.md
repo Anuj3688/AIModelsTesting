@@ -26,6 +26,19 @@ LOG_TO_CONSOLE=false
 LOG_FILE=logs/assistant.log
 REASONING_LOG_FILE=logs/reasoning.log
 METRICS_CSV_FILE=logs/metrics.csv
+KNOWLEDGE_BASE_DIR=Knowledge_Base
+# Optional vector search config
+SEARCH_TOP_K=5
+SEARCH_METRIC=cosine
+# SEARCH_MIN_SCORE=0.3
+```
+
+### Local RAG Pipeline
+
+```bash
+python build_knowledge_base.py   # Step 1: Knowledge_Base/*.txt -> data/documents.json
+python build_embeddings.py       # Step 2: data/documents.json -> data/embeddings.json
+python search_knowledge_base.py  # Step 3: interactive semantic search over embeddings
 ```
 
 Set `LOG_LEVEL=DEBUG` to record detailed request/response, tool argument, and HTTP debug logs (and `LOG_TO_CONSOLE=true` to mirror logs to stderr). Logs rotate automatically at 5 MB (3 backups).

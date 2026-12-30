@@ -1,10 +1,10 @@
 import logging
 import os
 import time
-from typing import Any
 
 from dotenv import load_dotenv
 from openai import OpenAI
+from openai.types.chat import ChatCompletionMessageParam
 
 from commons.client import create_client
 from commons.config import EXIT_COMMANDS, MAX_LLM_CALLS, SYSTEM_PROMPT
@@ -17,7 +17,7 @@ def run_turn(
     logger: logging.Logger,
     client: OpenAI,
     model: str,
-    messages: list[dict[str, Any]],
+    messages: list[ChatCompletionMessageParam],
 ) -> None:
     """Process one user turn, handling tool calls until a final reply arrives."""
     turn_start = time.perf_counter()
@@ -66,7 +66,9 @@ def main() -> None:
     load_dotenv()
     logger = configure_logging()
     client, model = create_client()
-    messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages: list[ChatCompletionMessageParam] = [
+        {"role": "system", "content": SYSTEM_PROMPT}
+    ]
     logger.info(
         "Session started | model=%s | log_level=%s | log_file=%s",
         model,
